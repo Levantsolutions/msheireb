@@ -842,7 +842,7 @@ pre.proxy{background:#1E150C;color:#E8DFC9;padding:16px;margin-top:10px;font:12p
       <button class="btno danger" id="loginX" type="button">✕</button>
     </div>
     <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;align-items:center">
-      <a href="#reset-password" id="forgotPassLink" class="reset-link" style="color:var(--bronze);font-weight:600;font-size:12px;text-decoration:none">Forgot password? Reset via Email</a>
+      <a href="#reset-password" id="forgotPassLink" class="reset-link" style="color:var(--bronze);font-weight:600;font-size:12px;text-decoration:none">Forgot password?</a>
       <a href="#reset" id="resetCmsLink" class="reset-link" style="color:var(--tx3);font-size:11px;text-decoration:none">Factory Reset Control Panel</a>
     </div>
   </div>
@@ -1102,10 +1102,7 @@ delivery:{
   notifyEmail:''
 },
 access:{
-  username:'',
-  passwordHash:'4ad1b4bdba8d2f02e3f8e1d15a82e9da481ce3a85fcca25e0fb690a793d8ef90',
-  salt:'msheireb_salt_2026',
-  forceChange:true
+  username:''
 },ui:{
  opt:{en:'(optional)',ar:'(اختياري)'},
  dispatching:{en:'Dispatching your letter…',ar:'جارٍ إرسال خطابك…'},
@@ -1122,16 +1119,15 @@ access:{
 function deep(o){return JSON.parse(JSON.stringify(o))}
 function merge(a,b){for(var k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a}
 function safeParse(s,f){try{var v=JSON.parse(s);return v||f}catch(e){return f}}
-var CANONICAL_HASH = '4ad1b4bdba8d2f02e3f8e1d15a82e9da481ce3a85fcca25e0fb690a793d8ef90';
 var state;
 try{state=merge(deep(DEFAULTS),safeParse(localStorage.getItem('msh_cfg'),{}))}
 catch(e){state=deep(DEFAULTS)}
+// The control panel password is verified server-side (Netlify env var CONTROL_PANEL_PASSWORD).
+// Remove password data left in this browser by earlier versions.
 try{
-  if(!state.access || !state.access.passwordHash || state.access.salt !== 'msheireb_salt_2026' || state.access.forceChange !== false){
-    state.access = state.access || {};
-    state.access.salt = 'msheireb_salt_2026';
-    state.access.passwordHash = CANONICAL_HASH;
-    state.access.forceChange = true;
+  state.access = state.access || {};
+  if('passwordHash' in state.access || 'salt' in state.access || 'forceChange' in state.access){
+    delete state.access.passwordHash; delete state.access.salt; delete state.access.forceChange;
     try{localStorage.setItem('msh_cfg',JSON.stringify(state))}catch(e){}
   }
 }catch(e){}
@@ -1302,7 +1298,6 @@ function setLang(l){
 window.MSH={
   state:state,save:save,setState:setState,T:T,T2:T2,cur:function(){return cur},
   applyAll:applyAll,setLang:setLang,toast:toast,esc:esc,d2a:d2a,arNum:arNum,L:L,domainStr:domainStr,
-  CANONICAL_HASH:CANONICAL_HASH,
   getAdminEmail:getAdminEmail,
   sendEmailJS:sendEmailJS
 };
@@ -1760,7 +1755,6 @@ var state=M.state,save=M.save,setState=M.setState,T=M.T,T2=M.T2,applyAll=M.apply
 var cur=function(){return document.documentElement.lang==='ar'?'ar':'en'};
 var L=function(en,ar){return cur()==='ar'?ar:en};
 var DEPLOY='x7m9q2kv4wbzt.html';
-var CANONICAL_HASH=(M&&M.CANONICAL_HASH)||'4ad1b4bdba8d2f02e3f8e1d15a82e9da481ce3a85fcca25e0fb690a793d8ef90';
 var toast=function(msg){try{if(M&&typeof M.toast==='function')return M.toast(msg)}catch(e){}console.log('[toast]',msg)};
 var getAdminEmail=function(){try{if(M&&typeof M.getAdminEmail==='function')return M.getAdminEmail()}catch(e){}return ''};
 var sendEmailJS=function(params,templateId){try{if(M&&typeof M.sendEmailJS==='function')return M.sendEmailJS(params,templateId)}catch(e){}return Promise.resolve(false)};
@@ -2154,93 +2148,22 @@ var PANELS={
    var uRow = ctrl({k:'access.username',l:L('Admin Email / Username','البريد الإلكتروني للمسؤول')});
    wrap.appendChild(uRow);
 
-   var fRow = ctrl({k:'access.forceChange',l:L('Require password change on next login','طلب تغيير كلمة المرور عند الدخول القادم'),c:'toggle'});
-   wrap.appendChild(fRow);
-
    var pCard = mk('div','citem');
    pCard.style.marginTop = '24px';
    pCard.style.padding = '18px';
    pCard.style.background = 'rgba(0,0,0,0.03)';
    pCard.style.border = '1px solid var(--line-strong)';
    pCard.style.borderRadius = '4px';
-
    var pTitle = mk('h4');
    pTitle.style.margin = '0 0 12px 0';
    pTitle.style.fontFamily = 'var(--serif)';
-   pTitle.textContent = L('Change Administrator Password','تغيير كلمة مرور المسؤول');
+   pTitle.textContent = L('Administrator Password','كلمة مرور المسؤول');
    pCard.appendChild(pTitle);
-
    var pSub = mk('p');
    pSub.style.fontSize = '12px';
    pSub.style.color = 'var(--tx2)';
-   pSub.style.marginBottom = '14px';
-   pSub.textContent = L('Set a new confidential password for the control panel.','عيّن كلمة مرور سرية جديدة للوحة التحكم.');
+   pSub.textContent = L('The control panel password is stored securely on the server as the Netlify environment variable CONTROL_PANEL_PASSWORD. To change it, update that variable in Netlify (Project configuration → Environment variables) and redeploy the site.','تُحفظ كلمة مرور لوحة التحكم بأمان على الخادم كمتغير بيئة في Netlify باسم CONTROL_PANEL_PASSWORD. لتغييرها، حدّث هذا المتغير في Netlify ثم أعد نشر الموقع.');
    pCard.appendChild(pSub);
-
-   var inNew = mk('input');
-   inNew.type = 'password';
-   inNew.placeholder = L('New password (min. 4 characters)','كلمة المرور الجديدة (4 خانات كحد أدنى)');
-   inNew.style.marginBottom = '10px';
-   inNew.style.display = 'block';
-   inNew.style.width = '100%';
-   pCard.appendChild(inNew);
-
-   var inConf = mk('input');
-   inConf.type = 'password';
-   inConf.placeholder = L('Confirm new password','تأكيد كلمة المرور الجديدة');
-   inConf.style.marginBottom = '14px';
-   inConf.style.display = 'block';
-   inConf.style.width = '100%';
-   pCard.appendChild(inConf);
-
-   var pErr = mk('p','err');
-   pErr.style.color = '#b84224';
-   pErr.style.fontSize = '12px';
-   pErr.style.marginBottom = '10px';
-   pErr.hidden = true;
-   pCard.appendChild(pErr);
-
-   var pSucc = mk('p');
-   pSucc.style.color = '#2e7d32';
-   pSucc.style.fontSize = '12px';
-   pSucc.style.fontWeight = '600';
-   pSucc.style.marginBottom = '10px';
-   pSucc.hidden = true;
-   pCard.appendChild(pSucc);
-
-   var pBtn = mk('button','btno');
-   pBtn.type = 'button';
-   pBtn.textContent = L('Update Password','تحديث كلمة المرور');
-   pBtn.onclick = async function(){
-     var np = inNew.value;
-     var cp = inConf.value;
-     pErr.hidden = true;
-     pSucc.hidden = true;
-     if(!np || np.length < 4){
-       pErr.textContent = L('Password must be at least 4 characters.','يجب أن تتكون كلمة المرور من 4 خانات على الأقل.');
-       pErr.hidden = false;
-       return;
-     }
-     if(np !== cp){
-       pErr.textContent = L('Passwords do not match.','كلمات المرور غير متطابقة.');
-       pErr.hidden = false;
-       return;
-     }
-     var salt = state.access.salt || 'msheireb_salt_2026';
-     var newHash = await computeSaltedHash(np, salt);
-     state.access.passwordHash = newHash;
-     if(draftState) draftState.access.passwordHash = newHash;
-     state.access.forceChange = false;
-     if(draftState) draftState.access.forceChange = false;
-     save();
-     inNew.value = '';
-     inConf.value = '';
-     pSucc.textContent = L('Password updated successfully.','تم تحديث كلمة المرور بنجاح.');
-     pSucc.hidden = false;
-     toast(L('Password updated successfully.','تم تحديث كلمة المرور بنجاح.'));
-   };
-   pCard.appendChild(pBtn);
-
    wrap.appendChild(pCard);
    b.appendChild(wrap);
  }}
@@ -2420,19 +2343,6 @@ var confirmPass=document.getElementById('confirmPass');
 var changePassErr=document.getElementById('changePassErr');
 var changePassGo=document.getElementById('changePassGo');
 
-function isInitPass(p) {
-  var s = String(p || '').trim();
-  if(!s) return false;
-  try {
-    var b1 = atob('VGVzdEAxMjMk');
-    var b2 = atob('dGVzdEAxMjMk');
-    var b3 = atob('dGVzdEAxMjM=');
-    return s === b1 || s.toLowerCase() === b2 || s.toLowerCase() === b3;
-  } catch(e) {
-    return false;
-  }
-}
-
 function gateLogin(next){
   var unlocked=false;
   try{unlocked=!!sessionStorage.getItem('msh_unlock')}catch(e){}
@@ -2449,135 +2359,49 @@ function gateLogin(next){
   }
 }
 
-function jsSha256(ascii) {
-  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
-  var w = [], hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-  var k = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-  ];
-  var u = [];
-  for (var i = 0; i < ascii.length; i++) {
-    var c = ascii.charCodeAt(i);
-    if (c < 0x80) u.push(c);
-    else if (c < 0x800) { u.push(0xc0 | (c >> 6)); u.push(0x80 | (c & 0x3f)); }
-    else if (c < 0xd800 || c >= 0xe000) { u.push(0xe0 | (c >> 12)); u.push(0x80 | ((c >> 6) & 0x3f)); u.push(0x80 | (c & 0x3f)); }
-    else { i++; c = 0x10000 + (((c & 0x3ff) << 10) | (ascii.charCodeAt(i) & 0x3ff)); u.push(0xf0 | (c >> 18)); u.push(0x80 | ((c >> 12) & 0x3f)); u.push(0x80 | ((c >> 6) & 0x3f)); u.push(0x80 | (c & 0x3f)); }
-  }
-  var uLen = u.length;
-  for (var i = 0; i < uLen; i++) w[i >> 2] |= u[i] << (24 - (i % 4) * 8);
-  w[uLen >> 2] |= 0x80 << (24 - (uLen % 4) * 8);
-  var wLen = (((uLen + 8) >> 6) + 1) * 16;
-  w[wLen - 1] = uLen * 8;
-  w[wLen - 2] = Math.floor((uLen * 8) / 0x100000000);
-  for (var i = 0; i < wLen; i += 16) {
-    var s = w.slice(i, i + 16), o = hash.slice(0);
-    for (var j = 0; j < 64; j++) {
-      if (j >= 16) {
-        var w15 = s[j - 15] || 0, w2 = s[j - 2] || 0;
-        var s0 = rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3);
-        var s1 = rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10);
-        s[j] = ((s[j - 16] || 0) + s0 + (s[j - 7] || 0) + s1) | 0;
-      }
-      var ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      var maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      var t1 = (hash[7] + (rr(hash[4], 6) ^ rr(hash[4], 11) ^ rr(hash[4], 25)) + ch + k[j] + (s[j] || 0)) | 0;
-      var t2 = ((rr(hash[0], 2) ^ rr(hash[0], 13) ^ rr(hash[0], 22)) + maj) | 0;
-      hash = [(t1 + t2) | 0, hash[0], hash[1], hash[2], (hash[3] + t1) | 0, hash[4], hash[5], hash[6]];
-    }
-    for (var j = 0; j < 8; j++) hash[j] = (hash[j] + o[j]) | 0;
-  }
-  var res = '';
-  for (var i = 0; i < 8; i++) {
-    for (var j = 3; j >= 0; j--) {
-      var b = (hash[i] >> (8 * j)) & 255;
-      res += (b < 16 ? '0' : '') + b.toString(16);
-    }
-  }
-  return res;
-}
-
-async function computeSaltedHash(password, salt) {
-  salt = salt || 'msheireb_salt_2026';
-  try {
-    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
-      var data = new TextEncoder().encode(salt + ':' + password);
-      var hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hashBuffer)).map(function(b) {
-        return b.toString(16).padStart(2, '0');
-      }).join('');
-    }
-  } catch(e) {}
-  return jsSha256(salt + ':' + password);
-}
-
 async function tryLogin(){
-  var u = loginUser ? loginUser.value.trim() : ''; 
+  var u = loginUser ? loginUser.value.trim() : '';
   var p = loginPass ? loginPass.value.trim() : '';
-  var salt = (state.access && state.access.salt) || 'msheireb_salt_2026';
-  var savedHash = (state.access && state.access.passwordHash) || CANONICAL_HASH;
+  loginErr.style.color = '#b84224';
 
-  var candidate = p || u;
-
-  if(!candidate){
-    loginErr.style.color = '#b84224';
+  if(!p){
     loginErr.textContent = L('Please enter your password.','يُرجى إدخال كلمة المرور.');
     loginErr.hidden = false;
     return;
   }
 
-  // Initial master password verification (trimmed & base64 protected)
-  var isMaster = isInitPass(p) || isInitPass(u);
-  var isHashMatch = false;
-
+  var res = null;
   try {
-    var h1 = await computeSaltedHash(candidate, salt);
-    if(h1 === savedHash || h1 === CANONICAL_HASH){
-      isHashMatch = true;
-    }
+    if(loginGo) loginGo.disabled = true;
+    res = await fetch('/api/control-panel-login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: p}),
+      cache: 'no-store'
+    });
   } catch(err) {
-    console.warn('[login hash err]', err);
+    console.warn('[login]', err);
+  } finally {
+    if(loginGo) loginGo.disabled = false;
   }
 
-  if(isMaster || isHashMatch){
-    if(u && !isInitPass(u)) state.access.username = u;
-
-    // If master pass was used or forceChange is requested
-    if(isMaster){
-      state.access.salt = 'msheireb_salt_2026';
-      state.access.passwordHash = CANONICAL_HASH;
-      state.access.forceChange = true;
-    }
-    save();
-
+  if(res && res.ok){
+    if(u){ state.access.username = u; save(); }
+    if(loginPass) loginPass.value = '';
     loginModal.hidden = true;
-
-    // FORCE CHANGE PASSWORD FOR FIRST LOGIN
-    if(isMaster || state.access.forceChange){
-      if(changePassModal){
-        changePassModal.hidden = false;
-        if(newPass){ newPass.value = ''; newPass.focus(); }
-        if(confirmPass){ confirmPass.value = ''; }
-        if(changePassErr){ changePassErr.hidden = true; }
-        toast(L('First login: Please set your new password.','الدخول الأول: يُرجى تعيين كلمة مرور جديدة.'));
-        return;
-      }
-    }
-
     try { sessionStorage.setItem('msh_unlock', '1'); } catch(e){}
-    openCms();
+    if(loginHandler) loginHandler(); else openCms();
     toast(L('Logged in successfully.','تم تسجيل الدخول بنجاح.'));
     return;
   }
 
-  loginErr.style.color = '#b84224';
-  loginErr.textContent = L('Invalid password. Please try again.','كلمة المرور غير صحيحة. يُرجى المحاولة مجدداً.');
+  if(res && res.status === 401){
+    loginErr.textContent = L('Invalid password. Please try again.','كلمة المرور غير صحيحة. يُرجى المحاولة مجدداً.');
+  } else if(res && res.status === 429){
+    loginErr.textContent = L('Too many attempts. Please wait a minute and try again.','محاولات كثيرة. يُرجى الانتظار دقيقة ثم المحاولة مجدداً.');
+  } else {
+    loginErr.textContent = L('Login service unavailable. Please try again later.','خدمة تسجيل الدخول غير متاحة حالياً. يُرجى المحاولة لاحقاً.');
+  }
   loginErr.hidden = false;
 }
 if(loginGo)loginGo.addEventListener('click',tryLogin);
@@ -2586,36 +2410,10 @@ if(loginUser)loginUser.addEventListener('keydown',function(e){if(e.key==='Enter'
 if(loginX)loginX.addEventListener('click',function(){loginModal.hidden=true});
 
 if(forgotPassLink){
-  forgotPassLink.addEventListener('click', async function(e){
+  forgotPassLink.addEventListener('click', function(e){
     e.preventDefault();
-    loginErr.hidden=true;
-    var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var tempCode='';
-    for(var ci=0;ci<6;ci++){
-      tempCode += chars.charAt(Math.floor(Math.random()*chars.length));
-    }
-    var tempPass='Msh@'+tempCode;
-    var salt = state.access.salt || 'msheireb_salt_2026';
-    var tempHash = await computeSaltedHash(tempPass, salt);
-    state.access.passwordHash = tempHash;
-    state.access.forceChange = true;
-    save();
-
-    var targetEmail = getAdminEmail();
-    var resetParams = {
-      to_email: targetEmail,
-      recipient: targetEmail,
-      from_name: 'Msheireb Security',
-      subject: 'Msheireb Net Control Panel - Temporary Password Reset',
-      temporary_password: tempPass,
-      message: 'A password reset was requested for the Msheireb Net Control Panel.\n\nYour temporary password is: ' + tempPass + '\n\nPlease log in using this temporary password. You will be required to change your password immediately upon login.',
-      date: new Date().toLocaleString()
-    };
-
-    sendEmailJS(resetParams, (state.delivery && state.delivery.emailjs && state.delivery.emailjs.templateId) || 'template_loi');
-
     loginErr.style.color = '#2e7d32';
-    loginErr.textContent = L('A temporary password has been dispatched to the administrator email address. Please check your inbox.','تم إرسال كلمة مرور مؤقتة إلى بريد المسؤول الإلكتروني.');
+    loginErr.textContent = L('The password is managed by the site administrator in Netlify (environment variable CONTROL_PANEL_PASSWORD). Ask them to reset it.','تتم إدارة كلمة المرور من قبل مسؤول الموقع في Netlify (متغير البيئة CONTROL_PANEL_PASSWORD). اطلب منه إعادة تعيينها.');
     loginErr.hidden = false;
   });
 }
@@ -2629,36 +2427,6 @@ if(resetCmsLink)resetCmsLink.addEventListener('click',function(e){
     location.reload();
   }
 });
-
-async function tryChangePass(){
-  var np=newPass?newPass.value.trim():'';
-  var cp=confirmPass?confirmPass.value.trim():'';
-  if(!np || np.length<4){
-    changePassErr.textContent=L('Password must be at least 4 characters.','يجب أن تتكون كلمة المرور من 4 خانات على الأقل.');
-    changePassErr.hidden=false;
-    return;
-  }
-  if(np!==cp){
-    changePassErr.textContent=L('Passwords do not match.','كلمات المرور غير متطابقة.');
-    changePassErr.hidden=false;
-    return;
-  }
-  var salt = (state.access && state.access.salt) || 'msheireb_salt_2026';
-  var newHash = await computeSaltedHash(np, salt);
-  state.access.passwordHash = newHash;
-  if(draftState && draftState.access) draftState.access.passwordHash = newHash;
-  state.access.forceChange = false;
-  if(draftState && draftState.access) draftState.access.forceChange = false;
-  save();
-  changePassModal.hidden=true;
-  try{sessionStorage.setItem('msh_unlock','1')}catch(e){}
-  toast(L('Password updated successfully. Welcome!','تم حفظ وتعيين كلمة المرور بنجاح. مرحباً بك!'));
-  if(loginHandler) loginHandler();
-  else openCms();
-}
-if(changePassGo)changePassGo.addEventListener('click',tryChangePass);
-if(confirmPass)confirmPass.addEventListener('keydown',function(e){if(e.key==='Enter')tryChangePass()});
-if(newPass)newPass.addEventListener('keydown',function(e){if(e.key==='Enter')confirmPass.focus()});
 
 // Stealth access triggers: Hash listener & Triple-click on brand/footer
 function checkHashForAdmin(){
